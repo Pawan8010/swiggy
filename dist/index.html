@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Let's Connect — a demand-first campus food marketplace for collective cravings and smarter savings." />
+  <title>Let's Connect — Collective cravings. Smarter savings.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="#" aria-label="Let's Connect home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Let's</strong> Connect</span>
+      </a>
+
+      <div class="campus-pill">
+        <span class="campus-icon">R</span>
+        <span><small>Verified campus</small><strong>RIT Islampur</strong></span>
+        <span class="chevron">⌄</span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="student"><span class="nav-icon">⌂</span>Discover</button>
+        <button class="nav-item" data-view="radar"><span class="nav-icon">◎</span>Craving radar <b>8</b></button>
+        <button class="nav-item" data-view="orders"><span class="nav-icon">▣</span>My commitments</button>
+        <button class="nav-item" data-view="merchant"><span class="nav-icon">◇</span>Partner studio</button>
+        <button class="nav-item" data-view="ops"><span class="nav-icon">▥</span>Pilot pulse</button>
+      </nav>
+
+      <div class="sidebar-card">
+        <span class="mini-label">Tonight's collective impact</span>
+        <strong>₹1,846 saved</strong>
+        <p>across 54 student commitments</p>
+        <div class="avatar-row"><span>PR</span><span>AP</span><span>SP</span><span>+51</span></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="user-avatar">PR</span>
+        <span><strong>Pawan Rajput</strong><small>Student · RIT</small></span>
+        <button aria-label="Open user menu">•••</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" aria-label="Toggle navigation">☰</button>
+        <div class="prototype-note"><span></span> Interactive prototype · simulated data</div>
+        <div class="top-actions">
+          <button class="icon-btn" aria-label="Notifications">◔<i></i></button>
+          <button class="primary-btn compact" id="openCraving">+ Share a craving</button>
+        </div>
+      </header>
+
+      <section class="view active" id="studentView">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow">RIT DINNER WINDOW · 7:00–8:00 PM</span>
+            <h1>What are you<br><em>craving</em> today?</h1>
+            <p>Tell us the meal, budget and time. We'll find students who want the same thing—and invite nearby restaurants to make it happen.</p>
+            <button class="craving-input" id="heroCraving">
+              <span class="search-symbol">⌕</span>
+              <span id="cravingPlaceholder">“Veg biryani under ₹120 at 7 PM”</span>
+              <span class="spark">✦</span>
+            </button>
+            <div class="quick-tags">
+              <span>Try:</span><button data-prompt="Pizza under ₹150 at 8 PM">Pizza under ₹150</button><button data-prompt="Healthy dinner under ₹100">Healthy under ₹100</button>
+            </div>
+          </div>
+          <div class="hero-visual" aria-label="Collective demand visualization">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="food-bubble b1"><span>🍛</span><b>25</b><small>biryani</small></div>
+            <div class="food-bubble b2"><span>🍕</span><b>18</b><small>pizza</small></div>
+            <div class="food-bubble b3"><span>🥗</span><b>12</b><small>healthy</small></div>
+            <div class="food-bubble b4"><span>🍜</span><b>9</b><small>noodles</small></div>
+            <div class="radar-center"><span>RIT</span><strong>64</strong><small>cravings live</small></div>
+            <span class="person-dot p1">A</span><span class="person-dot p2">S</span><span class="person-dot p3">M</span><span class="person-dot p4">+8</span>
+          </div>
+        </div>
+
+        <section class="section-block">
+          <div class="section-heading"><div><span class="eyebrow">COLLECTIVE DEALS</span><h2>Your campus is unlocking</h2></div><button class="text-btn" data-go="radar">View craving radar</button></div>
+          <div class="deals-grid" id="dealCards"></div>
+        </section>
+
+        <section class="how-strip">
+          <div><span class="eyebrow">HOW IT WORKS</span><h2>Demand first.<br>Deals next.</h2></div>
+          <div class="how-step"><span>01</span><i>⌁</i><strong>Share your craving</strong><p>Meal, budget and preferred time.</p></div>
+          <div class="connector"></div>
+          <div class="how-step"><span>02</span><i>◎</i><strong>Find your crowd</strong><p>We combine matching campus demand.</p></div>
+          <div class="connector"></div>
+          <div class="how-step"><span>03</span><i>₹</i><strong>Unlock a better price</strong><p>Commit together. Collect on campus.</p></div>
+        </section>
+      </section>
+
+      <section class="view" id="radarView">
+        <div class="page-header"><div><span class="eyebrow">CAMPUS CRAVING RADAR</span><h1>Demand restaurants<br>couldn't see before.</h1><p>Anonymous, aggregated requests from verified RIT students.</p></div><button class="primary-btn" id="radarCraving">+ Add my craving</button></div>
+        <div class="radar-layout">
+          <div class="radar-map-card">
+            <div class="card-top"><div><strong>Live demand map</strong><span>Islampur · next 4 hours</span></div><div class="live-pill"><i></i>LIVE</div></div>
+            <div class="map-area">
+              <div class="map-road r1"></div><div class="map-road r2"></div><div class="map-road r3"></div>
+              <div class="campus-map-pin"><span>RIT</span><b>64</b><small>students</small></div>
+              <div class="demand-pin dp1"><b>25</b><span>Biryani</span></div><div class="demand-pin dp2"><b>18</b><span>Pizza</span></div><div class="demand-pin dp3"><b>12</b><span>Healthy</span></div>
+              <span class="restaurant-pin rp1">R</span><span class="restaurant-pin rp2">R</span><span class="restaurant-pin rp3">R</span>
+            </div>
+            <div class="map-legend"><span><i class="orange"></i>Student demand</span><span><i class="dark"></i>Partner restaurant</span></div>
+          </div>
+          <div class="signal-panel">
+            <div class="card-top"><div><strong>Strongest signals</strong><span>Simulated prototype data</span></div></div>
+            <div id="signalList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="ordersView">
+        <div class="page-header"><div><span class="eyebrow">MY COMMITMENTS</span><h1>Clear prices.<br>No surprise fees.</h1><p>Your active collective orders and pickup details.</p></div></div>
+        <div class="commitment-card">
+          <div class="order-visual biryani-art"><span>🍛</span></div>
+          <div class="order-main"><span class="status success">DEAL UNLOCKED</span><h2>Paneer Dum Biryani Combo</h2><p>Spice Route · Dinner window</p><div class="progress-line"><span style="width:83%"></span></div><small>25 of 30 commitments · ₹109 unlocks at 30</small></div>
+          <div class="price-box"><small>ALL-INCLUSIVE</small><strong>₹119</strong><span><s>₹169</s> · save ₹50</span></div>
+          <div class="pickup-box"><small>PICKUP</small><strong>7:15–7:30 PM</strong><span>Main gate kiosk · Code 7K4P</span><button class="secondary-btn" id="showCode">Show pickup code</button></div>
+        </div>
+        <div class="empty-note"><span>✓</span><div><strong>Your commitment is protected</strong><p>Payment is captured only after the minimum threshold is reached. Cancellation terms are shown before confirmation.</p></div></div>
+      </section>
+
+      <section class="view" id="merchantView">
+        <div class="merchant-header">
+          <div><span class="eyebrow">PARTNER STUDIO</span><h1>Good evening, Spice Route.</h1><p>Turn verified campus demand into profitable, planned volume.</p></div>
+          <button class="primary-btn" id="newOffer">+ Create an offer</button>
+        </div>
+        <div class="metric-row">
+          <div class="metric"><span>Demand in range</span><strong>64</strong><small>students · next 4 hours</small></div>
+          <div class="metric"><span>Offer conversion</span><strong>41%</strong><small class="positive">↑ 8 pts vs last week</small></div>
+          <div class="metric"><span>Confirmed quantity</span><strong>38</strong><small>across 2 live offers</small></div>
+          <div class="metric"><span>Planned order value</span><strong>₹4,482</strong><small>before commercial adjustments</small></div>
+        </div>
+        <div class="merchant-grid">
+          <div class="demand-table-card">
+            <div class="card-top"><div><strong>Open demand clusters</strong><span>Anonymous · verified RIT community</span></div><button class="filter-btn">Next 4 hours⌄</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Demand</th><th>Students</th><th>Target budget</th><th>Window</th><th>Signal</th><th></th></tr></thead><tbody id="demandTable"></tbody></table></div>
+          </div>
+          <aside class="offer-card">
+            <div class="offer-head"><span>LIVE OFFER</span><i>•••</i></div>
+            <h3>Paneer Dum Biryani Combo</h3><p>RIT Main Gate · 7:15–7:30 PM</p>
+            <div class="offer-progress"><div><strong>25</strong><span>/ 30 max</span></div><small>83% committed</small></div>
+            <div class="progress-line"><span style="width:83%"></span></div>
+            <div class="tier-list"><div class="done"><span>10 orders</span><b>₹139</b></div><div class="done active"><span>20 orders</span><b>₹119</b></div><div><span>30 orders</span><b>₹109</b></div></div>
+            <div class="offer-footer"><span>Offer expires in <strong>38 min</strong></span><button class="secondary-btn" id="editOffer">Edit offer</button></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="opsView">
+        <div class="page-header"><div><span class="eyebrow">30-DAY RIT PILOT</span><h1>Pilot pulse</h1><p>Decision dashboard for demand quality, fulfilment and incremental economics.</p></div><div class="date-chip">Day 12 of 30</div></div>
+        <div class="metric-row ops-metrics">
+          <div class="metric"><span>Verified participants</span><strong>184</strong><small>Target: 200–300</small></div><div class="metric"><span>Demand → commitment</span><strong>34%</strong><small class="positive">Above 30% target</small></div><div class="metric"><span>Average saving</span><strong>18%</strong><small class="positive">Above 15% target</small></div><div class="metric"><span>On-time fulfilment</span><strong>92%</strong><small class="positive">Above 90% target</small></div>
+        </div>
+        <div class="ops-grid">
+          <div class="chart-card"><div class="card-top"><div><strong>Demand conversion funnel</strong><span>Simulated pilot dashboard</span></div></div><div class="funnel"><div style="--w:100%"><strong>468</strong><span>Cravings expressed</span></div><div style="--w:74%"><strong>346</strong><span>Matched to clusters</span></div><div style="--w:48%"><strong>226</strong><span>Offer views</span></div><div style="--w:34%"><strong>159</strong><span>Commitments</span></div></div></div>
+          <div class="chart-card"><div class="card-top"><div><strong>Pilot decision scorecard</strong><span>Targets are proposed, not achieved results</span></div></div><div class="score-list"><div><span>Demand conversion</span><b>34%</b><progress max="100" value="85"></progress><em>On track</em></div><div><span>Repeat within 30 days</span><b>31%</b><progress max="100" value="62"></progress><em class="watch">Watch</em></div><div><span>Merchant continuation</span><b>75%</b><progress max="100" value="94"></progress><em>On track</em></div><div><span>Incremental contribution</span><b>+₹11</b><progress max="100" value="78"></progress><em>Validate</em></div></div></div>
+        </div>
+        <div class="disclaimer"><strong>Prototype data only.</strong> These figures illustrate how Swiggy could evaluate a controlled pilot. They are not actual RIT research, operating results, Swiggy metrics, or forecasts.</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="cravingModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="close-modal" aria-label="Close">×</button>
+      <span class="eyebrow">AI BUDGET LOCK</span><h2 id="modalTitle">Tell us what you'd love to eat.</h2><p>We'll extract your preferences and only show offers within your all-inclusive budget.</p>
+      <label class="prompt-box"><span>YOUR CRAVING</span><textarea id="cravingText" rows="3" placeholder="e.g. I want veg biryani under ₹120 at 7 PM"></textarea><i>✦</i></label>
+      <div class="extract-grid"><label>Dietary preference<select id="diet"><option>Vegetarian</option><option>Non-vegetarian</option><option>Vegan</option><option>Any</option></select></label><label>Maximum total budget<div class="input-prefix">₹<input id="budget" type="number" value="120" min="50" max="500"></div></label><label>Preferred time<input id="mealTime" type="time" value="19:00"></label><label>Pickup point<select><option>RIT Main Gate</option><option>Hostel Circle</option><option>Library Block</option></select></label></div>
+      <div class="budget-promise"><span>✓</span><div><strong>Your budget means total payable.</strong><small>Food, delivery, platform fees and applicable taxes—shown before you commit.</small></div></div>
+      <button class="primary-btn full" id="findCrowd">Find my crowd</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span>✓</span><div><strong id="toastTitle">Craving added</strong><small id="toastText">We'll alert you when a matching offer arrives.</small></div></div>
+  <script src="app.js"></script>
+</body>
+</html>
