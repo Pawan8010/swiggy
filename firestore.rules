@@ -1,0 +1,197 @@
+rules_version = '2';
+
+// Let's Connect — Firestore security rules.
+// Every business rule that matters (who can do what, prices, counters, status transitions)
+// is enforced here, so a modified client cannot bypass it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── helpers ──────────────────────────────────────────────
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function me() { return get(userPath()).data; }
+    function isRole(r) { return signedIn() && exists(userPath()) && me().role == r; }
+    function d() { return request.resource.data; }
+    function old() { return resource.data; }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function isInt(v, lo, hi) { return v is int && v >= lo && v <= hi; }
+    function isStr(v, lo, hi) { return v is string && v.size() >= lo && v.size() <= hi; }
+    function doc(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
+    function pickups() { return ['Main Campus Gate', 'Hostel Pickup Zone', 'Academic Block']; }
+    function deliveryFlow() { return ['Scheduled', 'Partner assigned', 'Picked up', 'Out for delivery', 'Arrived at campus']; }
+
+    // ── users ────────────────────────────────────────────────
+    // Self sign-up may only create student or restaurant profiles.
+    // fulfilment / business roles are assigned by an admin in the Firebase console.
+    match /users/{userId} {
+      allow read: if signedIn() && (userId == uid() || isRole('business'));
+      allow create: if signedIn() && userId == uid()
+        && d().keys().hasOnly(['name', 'role', 'org', 'email', 'phone', 'createdAt'])
+        && d().role in ['student', 'restaurant']
+        && isStr(d().name, 2, 60) && isStr(d().org, 2, 60)
+        && d().createdAt == request.time;
+      allow update: if signedIn() && userId == uid() && onlyChanged(['name']) && isStr(d().name, 2, 60);
+      allow delete: if false;
+    }
+
+    // ── demand clusters (aggregate counts only) ──────────────
+    match /clusters/{cid} {
+      function cravingPath() { return doc('cravings', uid() + '_' + cid); }
+      function validCluster() {
+        return d().keys().hasOnly(['food', 'icon', 'diet', 'timeSlot', 'budgetLabel', 'count'])
+          && isStr(d().food, 2, 40) && isStr(d().icon, 1, 8) && isStr(d().diet, 1, 20)
+          && isStr(d().timeSlot, 1, 20) && isStr(d().budgetLabel, 1, 30) && isInt(d().count, 0, 100000);
+      }
+      allow read: if signedIn();
+      // A student's count change must be paired with creating / deleting their own craving in the same write.
+      allow create: if (isRole('business') && validCluster())
+        || (isRole('student') && validCluster() && d().count == 1
+            && existsAfter(cravingPath()) && !exists(cravingPath()));
+      allow update: if (isRole('business') && validCluster())
+        || (isRole('student') && onlyChanged(['count']) && (
+              (d().count == old().count + 1 && existsAfter(cravingPath()) && !exists(cravingPath()))
+           || (d().count == old().count - 1 && !existsAfter(cravingPath()) && exists(cravingPath()))));
+      allow delete: if isRole('business');
+    }
+
+    // ── cravings (private to the student) ────────────────────
+    match /cravings/{kid} {
+      function validCraving() {
+        return d().keys().hasOnly(['uid', 'clusterId', 'text', 'budget', 'time', 'diet', 'pickup', 'quantity', 'createdAt'])
+          && isInt(d().budget, 50, 2000) && isInt(d().quantity, 1, 5)
+          && d().diet in ['Vegetarian', 'Non-vegetarian', 'Vegan', 'Any']
+          && d().pickup in pickups()
+          && d().time is string && d().time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+          && d().text is string && d().text.size() <= 300;
+      }
+      function clusterPath(c) { return doc('clusters', c); }
+      allow read: if signedIn() && (resource.data.uid == uid() || isRole('business'));
+      allow create: if isRole('student') && d().uid == uid() && kid == uid() + '_' + d().clusterId
+        && validCraving() && d().createdAt == request.time
+        && getAfter(clusterPath(d().clusterId)).data.count
+           == (exists(clusterPath(d().clusterId)) ? get(clusterPath(d().clusterId)).data.count : 0) + 1;
+      allow update: if signedIn() && old().uid == uid()
+        && onlyChanged(['text', 'budget', 'time', 'diet', 'pickup', 'quantity']) && validCraving();
+      allow delete: if isRole('business')
+        || (signedIn() && old().uid == uid()
+            && getAfter(clusterPath(old().clusterId)).data.count == get(clusterPath(old().clusterId)).data.count - 1);
+    }
+
+    // ── offers ───────────────────────────────────────────────
+    match /offers/{oid} {
+      function commitPath() { return doc('commitments', oid + '_' + uid()); }
+      function validOffer() {
+        return d().keys().hasOnly(['restaurantId', 'restaurantName', 'clusterId', 'food', 'icon', 'regular', 'tierQty', 'tierPrices',
+                                   'capacity', 'count', 'simulated', 'window', 'location', 'expiresAt', 'status', 'createdAt'])
+          && isStr(d().food, 3, 60) && isStr(d().icon, 1, 8)
+          && isInt(d().regular, 50, 2000) && isInt(d().capacity, 5, 1000)
+          && d().tierQty is list && d().tierPrices is list
+          && d().tierQty.size() >= 1 && d().tierQty.size() <= 4 && d().tierPrices.size() == d().tierQty.size()
+          && d().tierPrices[0] < d().regular
+          && isStr(d().window, 3, 40) && d().location in pickups()
+          && d().expiresAt is timestamp && d().expiresAt > request.time
+          && d().expiresAt < request.time + duration.value(25, 'h');
+      }
+      function studentJoinOrLeave() {
+        return (d().count == old().count + 1
+                && old().status == 'active' && old().expiresAt > request.time
+                && d().count + old().simulated <= old().capacity
+                && getAfter(commitPath()).data.status == 'active'
+                && (!exists(commitPath()) || get(commitPath()).data.status == 'cancelled'))
+            || (d().count == old().count - 1
+                && exists(commitPath()) && get(commitPath()).data.status == 'active'
+                && getAfter(commitPath()).data.status == 'cancelled');
+      }
+      allow read: if signedIn();
+      allow create: if isRole('restaurant') && d().restaurantId == uid() && d().restaurantName == me().org
+        && validOffer() && d().count == 0 && d().simulated == 0 && d().status == 'active' && d().createdAt == request.time;
+      allow update: if (isRole('restaurant') && old().restaurantId == uid() && onlyChanged(['status', 'simulated'])
+                        && d().status in ['active', 'closed'] && d().simulated is int && d().simulated >= old().simulated
+                        && d().count + d().simulated <= d().capacity)
+        || (isRole('business') && onlyChanged(['status', 'simulated']))
+        || (isRole('student') && onlyChanged(['count']) && studentJoinOrLeave());
+      allow delete: if isRole('business') || (isRole('restaurant') && old().restaurantId == uid());
+    }
+
+    // ── commitments (conditional budget locks) ───────────────
+    match /commitments/{cid} {
+      function offerPath(o) { return doc('offers', o); }
+      function orderPath() { return doc('orders', cid); }
+      allow read: if signedIn() && (resource.data.uid == uid() || isRole('business'));
+      allow create: if isRole('student') && d().uid == uid() && cid == d().offerId + '_' + uid()
+        && d().keys().hasOnly(['uid', 'offerId', 'budget', 'status', 'food', 'icon', 'restaurantName', 'createdAt', 'updatedAt'])
+        && d().status == 'active' && isInt(d().budget, 50, 2000)
+        && getAfter(offerPath(d().offerId)).data.count == get(offerPath(d().offerId)).data.count + 1;
+      allow update: if signedIn() && old().uid == uid() && d().uid == old().uid && d().offerId == old().offerId && (
+          // change budget
+          (old().status == 'active' && d().status == 'active' && onlyChanged(['budget']) && isInt(d().budget, 50, 2000))
+          // cancel (offer count must drop by one in the same write)
+       || (old().status == 'active' && d().status == 'cancelled' && onlyChanged(['status', 'updatedAt'])
+           && getAfter(offerPath(old().offerId)).data.count == get(offerPath(old().offerId)).data.count - 1)
+          // re-join after cancelling
+       || (old().status == 'cancelled' && d().status == 'active' && onlyChanged(['status', 'budget', 'updatedAt'])
+           && isInt(d().budget, 50, 2000)
+           && getAfter(offerPath(old().offerId)).data.count == get(offerPath(old().offerId)).data.count + 1)
+          // checkout (order must be created in the same write)
+       || (old().status == 'active' && d().status == 'confirmed' && onlyChanged(['status', 'updatedAt'])
+           && existsAfter(orderPath()) && !exists(orderPath())));
+      allow delete: if isRole('business');
+    }
+
+    // ── orders ───────────────────────────────────────────────
+    match /orders/{oid} {
+      function validNewOrder() {
+        let c = get(doc('commitments', oid)).data;
+        let o = get(doc('offers', c.offerId)).data;
+        let i = d().tierIndex;
+        return c.uid == uid() && c.status == 'active'
+          && getAfter(doc('commitments', oid)).data.status == 'confirmed'
+          && d().keys().hasOnly(['uid', 'customerName', 'offerId', 'restaurantId', 'restaurantName', 'food', 'icon', 'price', 'regular',
+                                 'tierIndex', 'pickupCode', 'window', 'location', 'status', 'batchId', 'createdAt', 'updatedAt'])
+          && d().uid == uid() && d().offerId == c.offerId
+          && i is int && i >= 0 && i < o.tierQty.size()
+          // Budget lock + tier unlock enforced server-side:
+          && o.tierQty[i] <= o.count + o.simulated
+          && d().price == o.tierPrices[i] && d().price <= c.budget
+          && d().regular == o.regular && d().restaurantId == o.restaurantId && d().restaurantName == o.restaurantName
+          && d().food == o.food && d().status == 'Confirmed' && d().batchId == null
+          && isStr(d().pickupCode, 4, 4) && isStr(d().customerName, 1, 60)
+          && d().createdAt == request.time;
+      }
+      function restaurantUpdate() {
+        return isRole('restaurant') && old().restaurantId == uid() && onlyChanged(['status', 'updatedAt'])
+          && ((old().status == 'Confirmed' && d().status == 'Preparing')
+              || (old().status in ['Confirmed', 'Preparing'] && d().status == 'Ready for pickup'));
+      }
+      function fulfilmentUpdate() {
+        return isRole('fulfilment') && onlyChanged(['status', 'batchId', 'updatedAt']) && (
+            (old().status == 'Ready for pickup' && old().batchId == null && d().status == 'Scheduled'
+              && d().batchId is string && existsAfter(doc('batches', d().batchId)))
+         || (old().batchId != null && d().batchId == old().batchId
+              && old().status in deliveryFlow() && d().status in deliveryFlow())
+         || (old().status == 'Arrived at campus' && d().status == 'Collected' && d().batchId == old().batchId));
+      }
+      allow read: if signedIn() && (resource.data.uid == uid() || resource.data.restaurantId == uid()
+                                    || isRole('fulfilment') || isRole('business'));
+      allow create: if isRole('student') && validNewOrder();
+      allow update: if restaurantUpdate() || fulfilmentUpdate();
+      allow delete: if isRole('business');
+    }
+
+    // ── delivery batches (operations only) ───────────────────
+    match /batches/{bid} {
+      allow read: if isRole('fulfilment') || isRole('business');
+      allow create: if isRole('fulfilment') && d().status == 'Scheduled'
+        && d().keys().hasOnly(['code', 'restaurantName', 'location', 'status', 'partner', 'orderIds', 'createdAt']);
+      allow update: if isRole('fulfilment') && onlyChanged(['status', 'partner'])
+        && d().status in ['Scheduled', 'Partner assigned', 'Picked up', 'Out for delivery', 'Arrived at campus', 'Completed'];
+      allow delete: if isRole('business');
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
